@@ -1,0 +1,229 @@
+// بارگیری داده‌ها از localStorage
+function loadFromLocalStorage() {
+    const savedGrades = localStorage.getItem('schoolSystem_grades');
+    const savedAttendance = localStorage.getItem('schoolSystem_attendance');
+    const savedExams = localStorage.getItem('schoolSystem_exams');
+    const savedDiscipline = localStorage.getItem('schoolSystem_discipline');
+    const savedAssignments = localStorage.getItem('schoolSystem_assignments');
+    const savedNotifications = localStorage.getItem('schoolSystem_notifications');
+    const savedMessages = localStorage.getItem('schoolSystem_messages');
+    const savedExamResults = localStorage.getItem('schoolSystem_examResults');
+    const savedAllClasses = localStorage.getItem('schoolSystem_allClasses');
+
+    if (savedGrades) grades = JSON.parse(savedGrades);
+    if (savedAttendance) attendance = JSON.parse(savedAttendance);
+    if (savedExams) exams = JSON.parse(savedExams);
+    if (savedDiscipline) disciplineRecords = JSON.parse(savedDiscipline);
+    if (savedAssignments) assignments = JSON.parse(savedAssignments);
+    if (savedNotifications) notifications = JSON.parse(savedNotifications);
+    if (savedMessages) messages = JSON.parse(savedMessages);
+    if (savedExamResults) examResults = JSON.parse(savedExamResults);
+    if (savedAllClasses) allClasses = JSON.parse(savedAllClasses);
+}
+
+// ذخیره داده‌ها در localStorage
+function saveToLocalStorage() {
+    localStorage.setItem('schoolSystem_grades', JSON.stringify(grades));
+    localStorage.setItem('schoolSystem_attendance', JSON.stringify(attendance));
+    localStorage.setItem('schoolSystem_exams', JSON.stringify(exams));
+    localStorage.setItem('schoolSystem_discipline', JSON.stringify(disciplineRecords));
+    localStorage.setItem('schoolSystem_assignments', JSON.stringify(assignments));
+    localStorage.setItem('schoolSystem_notifications', JSON.stringify(notifications));
+    localStorage.setItem('schoolSystem_messages', JSON.stringify(messages));
+    localStorage.setItem('schoolSystem_examResults', JSON.stringify(examResults));
+    localStorage.setItem('schoolSystem_allClasses', JSON.stringify(allClasses));
+}
+
+// داده‌های اولیه
+const teachers = [
+    {
+        id: 1,
+        username: "teacher1",
+        password: "123456",
+        name: "استاد عبدی",
+        subject: "ریاضی",
+        classes: ["804", "704", "904"]
+    },
+    {
+        id: 2,
+        username: "teacher2",
+        password: "123456",
+        name: "استاد بادکوبه",
+        subject: "علوم",
+        classes: ["801", "802"]
+    },
+    {
+        id: 3,
+        username: "teacher3",
+        password: "123456",
+        name: "استاد روشنایی",
+        subject: "ادبیات",
+        classes: ["901", "902"]
+    }
+];
+
+// ایجاد دانش‌آموزان
+function generateStudentsForClass(className, count = 35) {
+    const students = [];
+    const firstNames = ["علی", "محمد", "حسین", "رضا", "مهدی", "امیر", "کاظم", "جواد", "مرتضی", "سجاد"];
+    const lastNames = ["محمدی", "رضایی", "کریمی", "حسینی", "جعفری", "احمدی", "قاسمی", "اکبری", "امیری", "نوری"];
+
+    for (let i = 1; i <= count; i++) {
+        const firstName = firstNames[Math.floor(Math.random() * firstNames.length)];
+        const lastName = lastNames[Math.floor(Math.random() * lastNames.length)];
+        const studentNumber = i.toString().padStart(2, '0');
+
+        students.push({
+            id: parseInt(className + studentNumber),
+            firstName: firstName,
+            lastName: lastName,
+            grade: className.charAt(0) + "ام",
+            class: className,
+            username: `student_${className}_${studentNumber}`,
+            password: "123456"
+        });
+    }
+    return students;
+}
+
+// ایجاد دانش‌آموزان برای تمام کلاس‌ها
+let students = [];
+let allClasses = ["704", "801", "802", "804", "901", "902", "904"];
+
+allClasses.forEach(className => {
+    students = students.concat(generateStudentsForClass(className));
+});
+
+// اضافه کردن دانش‌آموز تست
+students.push({
+    id: 1001,
+    firstName: "محمد",
+    lastName: "رضایی",
+    grade: "نهم",
+    class: "901",
+    username: "student_901_01",
+    password: "123456"
+});
+
+const admins = [
+    {
+        username: "admin",
+        password: "admin123",
+        name: "مدیر مدرسه",
+        type: "admin"
+    }
+];
+
+// داده‌های نمرات
+let grades = {};
+students.forEach(student => {
+    grades[student.username] = {
+        "ریاضی": { firstSemester: 16 + Math.random() * 4, secondSemester: 15 + Math.random() * 5, final: 16 + Math.random() * 4 },
+        "علوم": { firstSemester: 15 + Math.random() * 5, secondSemester: 14 + Math.random() * 6, final: 15 + Math.random() * 5 },
+        "ادبیات": { firstSemester: 14 + Math.random() * 6, secondSemester: 13 + Math.random() * 7, final: 14 + Math.random() * 6 }
+    };
+});
+
+// داده‌های حضور و غیاب
+let attendance = {};
+students.forEach(student => {
+    attendance[student.username] = {
+        "1404/07/01": { "ریاضی": "حاضر", "علوم": "حاضر", "ادبیات": "حاضر" },
+        "1404/07/02": { "ریاضی": "غایب", "علوم": "حاضر", "ادبیات": "تأخیر" },
+        "1404/07/03": { "ریاضی": "حاضر", "علوم": "غایب", "ادبیات": "حاضر" },
+        "1404/07/04": { "ریاضی": "حاضر", "علوم": "حاضر", "ادبیات": "حاضر" },
+        "1404/07/05": { "ریاضی": "تأخیر", "علوم": "حاضر", "ادبیات": "غایب" }
+    };
+});
+
+// داده‌های امتحانات
+let exams = [
+    {
+        id: 1,
+        title: "امتحان ریاضی نیم‌سال اول",
+        subject: "ریاضی",
+        teacherId: 1,
+        teacherName: "استاد عبدی",
+        classes: ["804", "904"],
+        duration: 30,
+        date: "1404/07/10",
+        status: "active",
+        questions: [
+            {
+                id: 1,
+                text: "مشتق تابع f(x) = x² + 3x - 5 چیست؟",
+                options: ["2x + 3", "2x - 3", "x + 3", "x² + 3"],
+                correctAnswer: 0
+            }
+        ]
+    }
+];
+
+// داده‌های موارد انضباطی
+let disciplineRecords = {
+    "student_901_01": [
+        {
+            id: 1,
+            date: "1404/07/01",
+            type: "warning",
+            subject: "ریاضی",
+            teacher: "استاد عبدی",
+            description: "تأخیر در تحویل تکلیف",
+            status: "فعال",
+            points: 2
+        }
+    ]
+};
+
+// داده‌های تکالیف
+let assignments = {
+    "student_901_01": [
+        {
+            id: 1,
+            title: "تکلیف صفحه 45 ریاضی",
+            subject: "ریاضی",
+            teacher: "استاد عبدی",
+            dueDate: "1404/07/15",
+            status: "در انتظار",
+            grade: null
+        }
+    ]
+};
+
+// داده‌های اطلاع‌رسانی
+let notifications = {
+    "student_901_01": [
+        {
+            id: 1,
+            title: "امتحان ریاضی",
+            message: "امتحان ریاضی فردا ساعت 10 صبح برگزار می‌شود",
+            date: "1404/07/09",
+            read: false
+        }
+    ]
+};
+
+// داده‌های پیام‌ها
+let messages = {
+    "student_901_01": [
+        {
+            id: 1,
+            from: "استاد عبدی",
+            message: "تکلیف ریاضی را فراموش نکنید",
+            date: "1404/07/08",
+            read: false
+        }
+    ]
+};
+
+// نتایج امتحانات
+let examResults = {};
+
+// متغیرهای عمومی
+let currentUser = null;
+let currentSemester = 'firstSemester';
+let currentAttendanceDate = '1404/07/01';
+let currentExam = null;
+let examTimer = null;
+let examTimeLeft = 0;
+let examAnswers = {};

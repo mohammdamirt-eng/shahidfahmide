@@ -1,0 +1,307 @@
+// مدیریت رویدادهای صفحه
+document.addEventListener('DOMContentLoaded', function() {
+    loadFromLocalStorage();
+    initializeLoginPage();
+
+    // ذخیره خودکار هر 30 ثانیه
+    setInterval(saveToLocalStorage, 30000);
+});
+
+// راه‌اندازی صفحه ورود
+function initializeLoginPage() {
+    // مدیریت انتخاب نوع کاربر
+    document.querySelectorAll('.user-type-btn').forEach(btn => {
+        btn.addEventListener('click', function() {
+            document.querySelectorAll('.user-type-btn').forEach(b => b.classList.remove('active'));
+            this.classList.add('active');
+        });
+    });
+
+    // مدیریت فرم ورود
+    document.getElementById('loginForm').addEventListener('submit', function(e) {
+        e.preventDefault();
+        handleLogin();
+    });
+}
+
+// مدیریت ورود به سیستم
+function handleLogin() {
+    const username = document.getElementById('username').value.trim();
+    const password = document.getElementById('password').value.trim();
+    const userType = document.querySelector('.user-type-btn.active').dataset.type;
+
+    if (!username || !password) {
+        alert('لطفاً نام کاربری و رمز عبور را وارد کنید!');
+        return;
+    }
+
+    let user = null;
+
+    if (userType === 'student') {
+        user = students.find(s => s.username === username && s.password === password);
+    } else if (userType === 'teacher') {
+        user = teachers.find(t => t.username === username && t.password === password);
+    } else if (userType === 'admin') {
+        user = admins.find(a => a.username === username && a.password === password);
+    }
+
+    if (user) {
+        currentUser = { ...user, type: userType };
+        showMainPage();
+    } else {
+        alert('نام کاربری یا رمز عبور اشتباه است!');
+    }
+}
+
+// نمایش صفحه اصلی
+function showMainPage() {
+    document.getElementById('loginPage').style.display = 'none';
+    document.getElementById('mainPage').style.display = 'block';
+
+    // به‌روزرسانی اطلاعات کاربر
+    updateUserInfo();
+
+    // بارگذاری منو و محتوای مناسب
+    loadSidebarMenu();
+    loadContentBasedOnUserType();
+}
+
+// به‌روزرسانی اطلاعات کاربر
+function updateUserInfo() {
+    document.getElementById('welcomeMessage').textContent = `خوش آمدید ${currentUser.firstName || currentUser.name}`;
+    document.getElementById('userName').textContent = currentUser.firstName || currentUser.name;
+    document.getElementById('userRole').textContent =
+        currentUser.type === 'student' ? 'دانش‌آموز' :
+        currentUser.type === 'teacher' ? 'معلم' : 'مدیریت';
+
+    document.getElementById('userAvatar').textContent =
+        currentUser.type === 'student' ? 'د' :
+        currentUser.type === 'teacher' ? 'م' : 'مد';
+
+    document.getElementById('loginTime').textContent = new Date().toLocaleTimeString('fa-IR');
+}
+
+// بارگذاری منوی کناری
+function loadSidebarMenu() {
+    const menuContainer = document.getElementById('sidebarMenu');
+    let menuHTML = '';
+
+    if (currentUser.type === 'student') {
+        menuHTML = `
+            <li class="nav-item">
+                <a class="nav-link active" href="#" data-content="reportCard">
+                    <i class="fas fa-chart-line me-2"></i>کارنامه تحصیلی
+                </a>
+            </li>
+            <li class="nav-item">
+                <a class="nav-link" href="#" data-content="examsList">
+                    <i class="fas fa-file-alt me-2"></i>امتحانات
+                    ${getUnreadNotificationCount() > 0 ? `<span class="notification-badge">${getUnreadNotificationCount()}</span>` : ''}
+                </a>
+            </li>
+            <li class="nav-item">
+                <a class="nav-link" href="#" data-content="examResults">
+                    <i class="fas fa-poll me-2"></i>نتایج امتحانات
+                </a>
+            </li>
+            <li class="nav-item">
+                <a class="nav-link" href="#" data-content="attendanceReport">
+                    <i class="fas fa-calendar-check me-2"></i>حضور و غیاب
+                </a>
+            </li>
+            <li class="nav-item">
+                <a class="nav-link" href="#" data-content="studentAssignments">
+                    <i class="fas fa-tasks me-2"></i>تکالیف
+                </a>
+            </li>
+            <li class="nav-item">
+                <a class="nav-link" href="#" data-content="disciplineRecords">
+                    <i class="fas fa-exclamation-triangle me-2"></i>موارد انضباطی
+                </a>
+            </li>
+            <li class="nav-item">
+                <a class="nav-link" href="#" data-content="studentNotifications">
+                    <i class="fas fa-bell me-2"></i>اعلانات
+                    ${getUnreadNotificationCount() > 0 ? `<span class="notification-badge">${getUnreadNotificationCount()}</span>` : ''}
+                </a>
+            </li>
+            <li class="nav-item">
+                <a class="nav-link" href="#" data-content="studentMessages">
+                    <i class="fas fa-envelope me-2"></i>پیام‌ها
+                    ${getUnreadMessageCount() > 0 ? `<span class="notification-badge">${getUnreadMessageCount()}</span>` : ''}
+                </a>
+            </li>
+            <li class="nav-item">
+                <a class="nav-link" href="#" data-content="studentInfo">
+                    <i class="fas fa-user-graduate me-2"></i>اطلاعات شخصی
+                </a>
+            </li>
+        `;
+    } else if (currentUser.type === 'teacher') {
+        menuHTML = `
+            <li class="nav-item">
+                <a class="nav-link active" href="#" data-content="teacherDashboard">
+                    <i class="fas fa-tachometer-alt me-2"></i>داشبورد معلم
+                </a>
+            </li>
+            <li class="nav-item">
+                <a class="nav-link" href="#" data-content="createExam">
+                    <i class="fas fa-plus-circle me-2"></i>ایجاد امتحان جدید
+                </a>
+            </li>
+            <li class="nav-item">
+                <a class="nav-link" href="#" data-content="manageExams">
+                    <i class="fas fa-edit me-2"></i>مدیریت امتحانات
+                </a>
+            </li>
+            <li class="nav-item">
+                <a class="nav-link" href="#" data-content="gradeManagement">
+                    <i class="fas fa-edit me-2"></i>مدیریت نمرات
+                </a>
+            </li>
+            <li class="nav-item">
+                <a class="nav-link" href="#" data-content="attendanceManagement">
+                    <i class="fas fa-user-check me-2"></i>حضور و غیاب
+                </a>
+            </li>
+            <li class="nav-item">
+                <a class="nav-link" href="#" data-content="assignmentManagement">
+                    <i class="fas fa-tasks me-2"></i>مدیریت تکالیف
+                </a>
+            </li>
+            <li class="nav-item">
+                <a class="nav-link" href="#" data-content="disciplineManagement">
+                    <i class="fas fa-gavel me-2"></i>مدیریت انضباطی
+                </a>
+            </li>
+            <li class="nav-item">
+                <a class="nav-link" href="#" data-content="teacherStudents">
+                    <i class="fas fa-users me-2"></i>دانش‌آموزان من
+                </a>
+            </li>
+            <li class="nav-item">
+                <a class="nav-link" href="#" data-content="teacherMessages">
+                    <i class="fas fa-envelope me-2"></i>پیام‌ها
+                </a>
+            </li>
+        `;
+    } else {
+        menuHTML = `
+            <li class="nav-item">
+                <a class="nav-link active" href="#" data-content="adminDashboard">
+                    <i class="fas fa-tachometer-alt me-2"></i>داشبورد مدیریت
+                </a>
+            </li>
+            <li class="nav-item">
+                <a class="nav-link" href="#" data-content="adminStudents">
+                    <i class="fas fa-user-graduate me-2"></i>مدیریت دانش‌آموزان
+                </a>
+            </li>
+            <li class="nav-item">
+                <a class="nav-link" href="#" data-content="adminTeachers">
+                    <i class="fas fa-chalkboard-teacher me-2"></i>مدیریت معلمان
+                </a>
+            </li>
+            <li class="nav-item">
+                <a class="nav-link" href="#" data-content="adminExams">
+                    <i class="fas fa-file-alt me-2"></i>مدیریت امتحانات
+                </a>
+            </li>
+            <li class="nav-item">
+                <a class="nav-link" href="#" data-content="addClass">
+                    <i class="fas fa-plus me-2"></i>افزودن کلاس
+                </a>
+            </li>
+            <li class="nav-item">
+                <a class="nav-link" href="#" data-content="addStudent">
+                    <i class="fas fa-user-plus me-2"></i>افزودن دانش‌آموز
+                </a>
+            </li>
+            <li class="nav-item">
+                <a class="nav-link" href="#" data-content="addTeacher">
+                    <i class="fas fa-chalkboard-teacher me-2"></i>افزودن معلم
+                </a>
+            </li>
+            <li class="nav-item">
+                <a class="nav-link" href="#" data-content="adminDiscipline">
+                    <i class="fas fa-exclamation-triangle me-2"></i>مدیریت موارد انضباطی
+                </a>
+            </li>
+            <li class="nav-item">
+                <a class="nav-link" href="#" data-content="adminAttendance">
+                    <i class="fas fa-calendar-alt me-2"></i>گزارشات حضور و غیاب
+                </a>
+            </li>
+            <li class="nav-item">
+                <a class="nav-link" href="#" data-content="adminReports">
+                    <i class="fas fa-chart-bar me-2"></i>گزارشات آماری
+                </a>
+            </li>
+            <li class="nav-item">
+                <a class="nav-link" href="#" data-content="adminSettings">
+                    <i class="fas fa-cog me-2"></i>تنظیمات سیستم
+                </a>
+            </li>
+        `;
+    }
+
+    menuHTML += `
+        <li class="nav-item mt-4">
+            <a class="nav-link text-danger" href="#" id="logoutBtn">
+                <i class="fas fa-sign-out-alt me-2"></i>خروج از سیستم
+            </a>
+        </li>
+    `;
+
+    menuContainer.innerHTML = menuHTML;
+
+    // اضافه کردن event listener به منو
+    document.querySelectorAll('.nav-link[data-content]').forEach(link => {
+        link.addEventListener('click', function(e) {
+            e.preventDefault();
+
+            // آپدیت وضعیت فعال
+            document.querySelectorAll('.nav-link').forEach(l => l.classList.remove('active'));
+            this.classList.add('active');
+
+            // بارگذاری محتوا
+            const contentType = this.getAttribute('data-content');
+            loadContent(contentType);
+        });
+    });
+
+    // مدیریت خروج
+    document.getElementById('logoutBtn').addEventListener('click', function(e) {
+        e.preventDefault();
+        handleLogout();
+    });
+}
+
+// بارگذاری محتوا بر اساس نوع کاربر
+function loadContentBasedOnUserType() {
+    if (currentUser.type === 'student') {
+        loadContent('reportCard');
+    } else if (currentUser.type === 'teacher') {
+        loadContent('teacherDashboard');
+    } else {
+        loadContent('adminDashboard');
+    }
+}
+
+// بارگذاری محتوای داینامیک
+function loadContent(contentType) {
+    const contentContainer = document.getElementById('dynamicContent');
+    contentContainer.innerHTML = '';
+
+    // اضافه کردن دکمه بازگشت برای برخی صفحات
+    if (contentType !== 'reportCard' && contentType !== 'teacherDashboard' && contentType !== 'adminDashboard') {
+        contentContainer.innerHTML = `
+            <button class="back-button" onclick="loadContentBasedOnUserType()">
+                <i class="fas fa-arrow-right me-2"></i>بازگشت به داشبورد
+            </button>
+        `;
+    }
+
+    // فراخوانی توابع تولید محتوا
+    // توابع تولید محتوا در فایل functions.js قرار دارند
+}
